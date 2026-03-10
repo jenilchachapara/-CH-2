@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DBMS Ch-2: E-R Model & Relational Algebra</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c14;
+    --card: #111422;
+    --accent: #f0c040;
+    --accent2: #5bf5c0;
+    --accent3: #ff6b6b;
+    --text: #e8eaf0;
+    --muted: #7a7f99;
+    --border: #1e2235;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ── HEADER BAR ── */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0;
+    height: 52px;
+    background: rgba(10,12,20,0.95);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+  .topbar-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+  }
+  .slide-counter {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* ── PROGRESS BAR ── */
+  .progress-wrap {
+    position: fixed; top: 52px; left: 0; right: 0;
+    height: 3px; background: var(--border); z-index: 100;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.5s ease;
+  }
+
+  /* ── SLIDE VIEWPORT ── */
+  .viewport {
+    width: 100vw;
+    height: 100vh;
+    padding: 70px 0 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slide {
+    display: none;
+    width: min(860px, 94vw);
+    animation: slideIn 0.55s cubic-bezier(.22,.68,0,1.2) both;
+    position: relative;
+  }
+  .slide.active { display: flex; flex-direction: column; gap: 20px; }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(36px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* ── SLIDE TYPES ── */
+  .slide-chip {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(240,192,64,0.1);
+    border: 1px solid rgba(240,192,64,0.25);
+    padding: 4px 12px;
+    border-radius: 999px;
+    display: inline-block;
+    width: fit-content;
+  }
+
+  .slide-heading {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(26px, 4vw, 46px);
+    font-weight: 900;
+    line-height: 1.1;
+    color: #fff;
+  }
+  .slide-heading span { color: var(--accent); }
+
+  .slide-sub {
+    font-size: 16px;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 680px;
+  }
+
+  /* Cards Grid */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px,1fr));
+    gap: 14px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.25s, border-color 0.25s;
+  }
+  .card:hover { transform: translateY(-3px); border-color: var(--accent); }
+  .card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .card:hover::before { opacity: 1; }
+  .card-icon { font-size: 28px; margin-bottom: 10px; }
+  .card-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .card-desc { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .card-example {
+    margin-top: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent2);
+    background: rgba(91,245,192,0.07);
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+
+  /* Code Block */
+  .code-block {
+    background: #080a11;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    line-height: 1.8;
+    color: #c8d0f0;
+    position: relative;
+    overflow: hidden;
+  }
+  .code-block::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: linear-gradient(180deg, var(--accent), var(--accent2));
+  }
+  .kw { color: #ff79c6; }
+  .fn { color: var(--accent2); }
+  .str { color: var(--accent); }
+  .cm { color: #555e8a; }
+
+  /* Table */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .data-table th {
+    background: rgba(240,192,64,0.12);
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 10px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table td {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    font-size: 13px;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: rgba(255,255,255,0.03); }
+  .table-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  /* Diagram Box */
+  .diagram {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .er-entity {
+    background: rgba(240,192,64,0.12);
+    border: 2px solid var(--accent);
+    border-radius: 8px;
+    padding: 10px 22px;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .er-relation {
+    background: rgba(91,245,192,0.1);
+    border: 2px solid var(--accent2);
+    border-radius: 4px;
+    transform: rotate(45deg);
+    padding: 10px 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent2);
+    text-transform: uppercase;
+  }
+  .er-relation span { display: block; transform: rotate(-45deg); }
+  .er-line {
+    width: 40px; height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    flex-shrink: 0;
+  }
+  .er-attr {
+    background: rgba(255,107,107,0.1);
+    border: 1.5px solid var(--accent3);
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 12px;
+    color: var(--accent3);
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* Key/Highlight pill */
+  .pill {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+  }
+  .pill-y { background: rgba(240,192,64,0.15); color: var(--accent); }
+  .pill-g { background: rgba(91,245,192,0.15); color: var(--accent2); }
+  .pill-r { background: rgba(255,107,107,0.15); color: var(--accent3); }
+
+  /* Two column */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* VS box */
+  .vs-box {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 14px;
+    align-items: center;
+  }
+  .vs-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 20px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* Big hero text */
+  .hero-number {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(80px, 15vw, 140px);
+    font-weight: 900;
+    color: rgba(240,192,64,0.08);
+    position: absolute;
+    top: -20px; right: 0;
+    line-height: 1;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* ── BOTTOM CONTROLS ── */
+  .controls {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    height: 64px;
+    background: rgba(10,12,20,0.97);
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    gap: 14px;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+  .btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 22px;
+    border-radius: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+  }
+  .btn:hover { background: rgba(240,192,64,0.12); border-color: var(--accent); color: var(--accent); }
+  .btn.play-btn {
+    background: var(--accent);
+    color: #0a0c14;
+    border-color: var(--accent);
+    font-weight: 700;
+    min-width: 100px;
+  }
+  .btn.play-btn:hover { background: #ffd060; }
+
+  .auto-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Scrollable slide content */
+  .slide-inner {
+    max-height: calc(100vh - 170px);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding-right: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  /* Animated bullet */
+  .bullet-list { display: flex; flex-direction: column; gap: 10px; }
+  .bullet-item {
+    display: flex; gap: 12px; align-items: flex-start;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.6;
+  }
+  .bullet-dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    margin-top: 7px;
+    flex-shrink: 0;
+  }
+  .bullet-dot.g { background: var(--accent2); }
+  .bullet-dot.r { background: var(--accent3); }
+
+  /* Cardinality visual */
+  .cardinality-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 16px; flex-wrap: wrap;
+  }
+  .c-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 22px;
+    text-align: center;
+    min-width: 160px;
+  }
+  .c-type {
+    font-family: 'Space Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .c-label { font-size: 12px; color: var(--muted); }
+  .c-example { font-size: 12px; color: var(--accent2); margin-top: 6px; font-style: italic; }
+
+  /* Timeline for conversion steps */
+  .steps { display: flex; flex-direction: column; gap: 0; }
+  .step {
+    display: flex; gap: 16px; align-items: flex-start;
+    padding-bottom: 16px;
+    position: relative;
+  }
+  .step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 19px; top: 40px; bottom: 0;
+    width: 2px;
+    background: var(--border);
+  }
+  .step-num {
+    width: 38px; height: 38px;
+    background: rgba(240,192,64,0.12);
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    flex-shrink: 0;
+    z-index: 1;
+  }
+  .step-body { padding-top: 6px; }
+  .step-title { font-weight: 700; font-size: 15px; color: var(--text); margin-bottom: 3px; }
+  .step-desc { font-size: 13px; color: var(--muted); }
+
+  /* Glow lines decorative */
+  .glow-line {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.3;
+    margin: 4px 0;
+  }
+
+  /* Specialization diagram */
+  .spec-tree {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .spec-line {
+    width: 2px; height: 24px;
+    background: var(--border);
+  }
+  .spec-children {
+    display: flex; gap: 20px; justify-content: center;
+    position: relative;
+  }
+  .spec-children::before {
+    content: '';
+    position: absolute;
+    top: -12px; left: 20%; right: 20%;
+    height: 1px; background: var(--border);
+  }
+
+  /* Constraint type badge colors */
+  .ct-domain { color: #f0c040; }
+  .ct-entity { color: #5bf5c0; }
+  .ct-ref { color: #ff9f5a; }
+  .ct-key { color: #a78bfa; }
+  .ct-gen { color: #ff6b6b; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-title">📚 DBMS — Chapter 2: E-R Model & Relational Algebra</div>
+  <div class="slide-counter" id="slideCounter">1 / 18</div>
+</div>
+<div class="progress-wrap">
+  <div class="progress-bar" id="progressBar" style="width:5.5%"></div>
+</div>
+
+<div class="viewport">
+
+  <!-- SLIDE 1: TITLE -->
+  <div class="slide active" id="slide-0">
+    <div class="slide-inner">
+      <div class="slide-chip">Chapter 2</div>
+      <div class="hero-number">01</div>
+      <div class="slide-heading">E-R Model &amp;<br><span>Relational Algebra</span></div>
+      <div class="slide-sub">A complete visual walkthrough — entities, relationships, constraints, keys, EER model, and converting diagrams to schemas.</div>
+      <div class="cards-grid" style="grid-template-columns: repeat(3,1fr); margin-top:8px;">
+        <div class="card"><div class="card-icon">🏗️</div><div class="card-title">ER Model</div><div class="card-desc">Entities, Attributes, Relationships</div></div>
+        <div class="card"><div class="card-icon">🔑</div><div class="card-title">Keys &amp; Constraints</div><div class="card-desc">Super, Candidate, Domain, Referential</div></div>
+        <div class="card"><div class="card-icon">🔄</div><div class="card-title">Schema Conversion</div><div class="card-desc">ER Diagram → Relational Tables</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 2: ENTITY -->
+  <div class="slide" id="slide-1">
+    <div class="slide-inner">
+      <div class="slide-chip">Concept 1</div>
+      <div class="slide-heading">What is an <span>Entity?</span></div>
+      <div class="slide-sub">An entity is a real-world object that exists independently and can be uniquely identified.</div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-icon">💪</div>
+          <div class="card-title">Strong Entity</div>
+          <div class="card-desc">Has its own primary key. Exists independently.</div>
+          <div class="card-example">STUDENT (Roll_No, Name, Age)</div>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔗</div>
+          <div class="card-title">Weak Entity</div>
+          <div class="card-desc">Depends on a strong entity. Uses a partial key.</div>
+          <div class="card-example">DEPENDENT → depends on EMPLOYEE</div>
+        </div>
+      </div>
+      <div class="diagram">
+        <div class="er-entity">STUDENT</div>
+        <div class="er-line"></div>
+        <div class="er-relation"><span>ENROLLS</span></div>
+        <div class="er-line"></div>
+        <div class="er-entity">COURSE</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: ATTRIBUTES -->
+  <div class="slide" id="slide-2">
+    <div class="slide-inner">
+      <div class="slide-chip">Concept 2</div>
+      <div class="slide-heading">Types of <span>Attributes</span></div>
+      <div class="cards-grid" style="grid-template-columns: repeat(3,1fr);">
+        <div class="card"><div class="card-icon">➡️</div><div class="card-title">Simple</div><div class="card-desc">Cannot be divided</div><div class="card-example">Age</div></div>
+        <div class="card"><div class="card-icon">🔀</div><div class="card-title">Composite</div><div class="card-desc">Divisible into sub-parts</div><div class="card-example">Address → Street, City, PIN</div></div>
+        <div class="card"><div class="card-icon">1️⃣</div><div class="card-title">Single-Valued</div><div class="card-desc">Only one value</div><div class="card-example">Roll_No</div></div>
+        <div class="card"><div class="card-icon">🔢</div><div class="card-title">Multi-Valued</div><div class="card-desc">Multiple values possible</div><div class="card-example">Phone_Number</div></div>
+        <div class="card"><div class="card-icon">📐</div><div class="card-title">Derived</div><div class="card-desc">Computed from another attribute</div><div class="card-example">Age ← Date_of_Birth</div></div>
+        <div class="card"><div class="card-icon">🗝️</div><div class="card-title">Key Attribute</div><div class="card-desc">Uniquely identifies entity</div><div class="card-example">Roll_No</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: RELATIONSHIPS & CARDINALITY -->
+  <div class="slide" id="slide-3">
+    <div class="slide-inner">
+      <div class="slide-chip">Concept 3</div>
+      <div class="slide-heading">Mapping <span>Cardinality</span></div>
+      <div class="slide-sub">Specifies how many entities in one set can be associated with entities in another set.</div>
+      <div class="cardinality-row">
+        <div class="c-box"><div class="c-type">1 : 1</div><div class="c-label">One-to-One</div><div class="c-example">Person ↔ Passport</div></div>
+        <div class="c-box"><div class="c-type">1 : N</div><div class="c-label">One-to-Many</div><div class="c-example">Dept → Employees</div></div>
+        <div class="c-box"><div class="c-type">N : 1</div><div class="c-label">Many-to-One</div><div class="c-example">Employees → Dept</div></div>
+        <div class="c-box"><div class="c-type">M : N</div><div class="c-label">Many-to-Many</div><div class="c-example">Student ↔ Course</div></div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">⬆️ Total Participation</div>
+          <div class="card-desc">Every entity MUST participate. Shown with <strong>double line</strong>.</div>
+          <div class="card-example">Every dependent must belong to an employee</div>
+        </div>
+        <div class="card">
+          <div class="card-title">⬇️ Partial Participation</div>
+          <div class="card-desc">Participation is optional. Shown with <strong>single line</strong>.</div>
+          <div class="card-example">Employee may or may not manage a project</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: DEGREE OF RELATIONSHIP -->
+  <div class="slide" id="slide-4">
+    <div class="slide-inner">
+      <div class="slide-chip">Concept 4</div>
+      <div class="slide-heading">Degree of <span>Relationship</span></div>
+      <div class="slide-sub">The number of entity sets participating in a relationship.</div>
+      <div class="cards-grid" style="grid-template-columns: repeat(3,1fr);">
+        <div class="card">
+          <div class="card-icon">🔁</div>
+          <div class="card-title">Unary (Degree 1)</div>
+          <div class="card-desc">One entity set. Also called <strong>Recursive</strong>.</div>
+          <div class="card-example">Employee MANAGES Employee</div>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔗</div>
+          <div class="card-title">Binary (Degree 2)</div>
+          <div class="card-desc">Two entity sets. <strong>Most common.</strong></div>
+          <div class="card-example">Student ENROLLS Course</div>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔺</div>
+          <div class="card-title">Ternary (Degree 3)</div>
+          <div class="card-desc">Three entity sets involved.</div>
+          <div class="card-example">Student–Course–Faculty</div>
+        </div>
+      </div>
+      <div class="diagram">
+        <div style="text-align:center; color: var(--muted); font-size: 13px; width: 100%">
+          <div style="display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap;">
+            <div class="er-entity">EMPLOYEE</div>
+            <div class="er-line"></div>
+            <div class="er-relation"><span>MANAGES</span></div>
+            <div class="er-line"></div>
+            <div class="er-entity">EMPLOYEE</div>
+          </div>
+          <div style="margin-top: 10px; color: var(--accent); font-family:'Space Mono',monospace; font-size:12px;">← Recursive / Unary Relationship</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 6: CONSTRAINTS OVERVIEW -->
+  <div class="slide" id="slide-5">
+    <div class="slide-inner">
+      <div class="slide-chip">Concept 5</div>
+      <div class="slide-heading">5 Types of <span>Constraints</span></div>
+      <div class="bullet-list">
+        <div class="bullet-item"><div class="bullet-dot"></div><div><span class="ct-domain"><strong>Domain Constraint</strong></span> — Value must come from a valid domain (data type, range, format). Example: age must be 18–60.</div></div>
+        <div class="bullet-item"><div class="bullet-dot g"></div><div><span class="ct-entity"><strong>Entity Integrity</strong></span> — Primary key <strong>cannot be NULL</strong>. Every record must be identifiable.</div></div>
+        <div class="bullet-item"><div class="bullet-dot r"></div><div><span class="ct-ref"><strong>Referential Integrity</strong></span> — Foreign key must match an existing primary key in another table OR be NULL.</div></div>
+        <div class="bullet-item"><div class="bullet-dot" style="background:#a78bfa"></div><div><span class="ct-key"><strong>Key Constraint</strong></span> — No two rows can have the same key value. Ensures uniqueness.</div></div>
+        <div class="bullet-item"><div class="bullet-dot" style="background:#ff6b6b"></div><div><span class="ct-gen"><strong>General / Semantic</strong></span> — Business rules not expressible in SQL. Implemented via Triggers. Example: salary &lt; manager's salary.</div></div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <tr><th>Constraint</th><th>Purpose</th><th>Example</th></tr>
+          <tr><td class="ct-domain">Domain</td><td>Valid data type &amp; range</td><td>Age 18–60</td></tr>
+          <tr><td class="ct-entity">Entity Integrity</td><td>PK cannot be NULL</td><td>Roll_no NOT NULL</td></tr>
+          <tr><td class="ct-ref">Referential</td><td>Maintain table relationship</td><td>Foreign Key</td></tr>
+          <tr><td class="ct-key">Key</td><td>No duplicate keys</td><td>Unique Roll_no</td></tr>
+          <tr><td class="ct-gen">General</td><td>Business rules</td><td>Salary &gt; 0</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 7: DOMAIN CONSTRAINT -->
+  <div class="slide" id="slide-6">
+    <div class="slide-inner">
+      <div class="slide-chip">Constraint Detail</div>
+      <div class="slide-heading">Domain <span>Constraint</span></div>
+      <div class="slide-sub">Ensures attribute values come from a valid domain — data type, range, and format.</div>
+      <div class="code-block">
+<span class="cm">-- Data Type Restriction</span>
+<span class="kw">age</span> <span class="fn">INT</span>
+
+<span class="cm">-- Range Restriction</span>
+<span class="kw">age</span> <span class="fn">INT</span> <span class="kw">CHECK</span> (age &gt;= <span class="str">18</span> <span class="kw">AND</span> age &lt;= <span class="str">60</span>)
+
+<span class="cm">-- Format Restriction</span>
+<span class="kw">email</span> <span class="fn">VARCHAR</span>(<span class="str">100</span>) <span class="kw">CHECK</span> (email <span class="kw">LIKE</span> <span class="str">'%@%.com'</span>)
+      </div>
+      <div class="cards-grid" style="grid-template-columns: repeat(3,1fr);">
+        <div class="card"><div class="card-title">❌ Invalid: Age</div><div class="card-desc">-5, 200, 'ABC' all violate domain.</div></div>
+        <div class="card"><div class="card-title">✅ Real Example</div><div class="card-desc">Marks → 0 to 100<br>Gender → 'M' or 'F'</div></div>
+        <div class="card"><div class="card-title">📌 Remember</div><div class="card-desc">Domain = Set of valid values for a column.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 8: REFERENTIAL INTEGRITY -->
+  <div class="slide" id="slide-7">
+    <div class="slide-inner">
+      <div class="slide-chip">Constraint Detail</div>
+      <div class="slide-heading">Referential <span>Integrity</span></div>
+      <div class="slide-sub">Foreign key must reference an existing primary key — or be NULL. Maintains table relationships.</div>
+      <div class="code-block">
+<span class="kw">CREATE TABLE</span> <span class="fn">Department</span> (
+  dept_id <span class="fn">INT</span> <span class="kw">PRIMARY KEY</span>
+);
+<span class="kw">CREATE TABLE</span> <span class="fn">Student</span> (
+  roll_no <span class="fn">INT</span> <span class="kw">PRIMARY KEY</span>,
+  dept_id <span class="fn">INT</span>,
+  <span class="kw">FOREIGN KEY</span> (dept_id) <span class="kw">REFERENCES</span> Department(dept_id)
+);
+<span class="cm">-- INSERT INTO Student VALUES (101, 5); ← ERROR if dept 5 doesn't exist</span>
+      </div>
+      <div class="bullet-list">
+        <div class="bullet-item"><div class="bullet-dot r"></div><div>A student cannot belong to a department that does <strong>not exist</strong>.</div></div>
+        <div class="bullet-item"><div class="bullet-dot r"></div><div>An order cannot reference a customer that does <strong>not exist</strong>.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 9: SUPER KEY vs CANDIDATE KEY -->
+  <div class="slide" id="slide-8">
+    <div class="slide-inner">
+      <div class="slide-chip">Concept 6</div>
+      <div class="slide-heading">Super Key vs <span>Candidate Key</span></div>
+      <div class="vs-box">
+        <div class="card">
+          <div class="card-title">🔷 Super Key</div>
+          <div class="card-desc">Any set of attributes that uniquely identifies a row. <strong>May have extra attributes.</strong></div>
+          <div style="margin-top:10px;">
+            <div class="pill pill-y" style="margin:3px;">Roll_No</div>
+            <div class="pill pill-y" style="margin:3px;">Aadhaar_No</div>
+            <div class="pill pill-y" style="margin:3px;">Roll_No, Name</div>
+            <div class="pill pill-y" style="margin:3px;">Roll_No, Phone</div>
+          </div>
+        </div>
+        <div class="vs-label">⊃</div>
+        <div class="card">
+          <div class="card-title">💎 Candidate Key</div>
+          <div class="card-desc"><strong>Minimal</strong> super key. Remove any attribute → uniqueness lost.</div>
+          <div style="margin-top:10px;">
+            <div class="pill pill-g" style="margin:3px;">Roll_No</div>
+            <div class="pill pill-g" style="margin:3px;">Aadhaar_No</div>
+            <div class="pill pill-g" style="margin:3px;">Email</div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="background: rgba(240,192,64,0.06); border-color: rgba(240,192,64,0.25);">
+        <div style="font-family:'Space Mono',monospace; font-size:13px; color: var(--accent);">📌 KEY RULE</div>
+        <div style="font-size:14px; margin-top:8px; line-height:1.7;">Every <span class="pill pill-g">Candidate Key</span> is a <span class="pill pill-y">Super Key</span> — but NOT vice versa.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 10: KEYS TABLE -->
+  <div class="slide" id="slide-9">
+    <div class="slide-inner">
+      <div class="slide-chip">Concept 6 — Continued</div>
+      <div class="slide-heading">Key <span>Comparison</span></div>
+      <div class="slide-sub">STUDENT table: Roll_No, Aadhaar_No, Email, Name, Phone</div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <tr><th>Feature</th><th>Super Key</th><th>Candidate Key</th></tr>
+          <tr><td>Uniquely identifies</td><td>✅ Yes</td><td>✅ Yes</td></tr>
+          <tr><td>Extra attributes allowed</td><td>✅ Yes</td><td>❌ No</td></tr>
+          <tr><td>Must be minimal</td><td>❌ Not required</td><td>✅ Yes</td></tr>
+          <tr><td>Count in a table</td><td>Many</td><td>Few</td></tr>
+          <tr><td>Derived from</td><td>All unique combos</td><td>Minimal super keys</td></tr>
+        </table>
+      </div>
+      <div class="code-block">
+<span class="cm">-- ENROLLMENT table (composite candidate key)</span>
+<span class="kw">Student_ID</span>  <span class="fn">Course_ID</span>  Marks
+1           C1         80
+1           C2         85   <span class="cm">← Student_ID alone not unique</span>
+2           C1         75   <span class="cm">← Course_ID alone not unique</span>
+
+<span class="cm">-- Candidate Key = (Student_ID, Course_ID)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 11: EER MODEL -->
+  <div class="slide" id="slide-10">
+    <div class="slide-inner">
+      <div class="slide-chip">Concept 7</div>
+      <div class="slide-heading">Enhanced ER <span>(EER) Model</span></div>
+      <div class="slide-sub">Extension of basic ER model that adds semantic meaning. Used when entities have different sub-types with different attributes.</div>
+      <div class="cards-grid" style="grid-template-columns: repeat(2,1fr);">
+        <div class="card">
+          <div class="card-icon">🔽</div>
+          <div class="card-title">Specialization</div>
+          <div class="card-desc"><strong>Top-down</strong> approach. Split a superclass into subclasses.</div>
+          <div class="card-example">EMPLOYEE → TEACHER, CLERK</div>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔼</div>
+          <div class="card-title">Generalization</div>
+          <div class="card-desc"><strong>Bottom-up</strong> approach. Combine similar entities into one.</div>
+          <div class="card-example">CAR + BIKE → VEHICLE</div>
+        </div>
+        <div class="card">
+          <div class="card-icon">🧬</div>
+          <div class="card-title">Inheritance</div>
+          <div class="card-desc">Subclasses auto-acquire superclass attributes.</div>
+          <div class="card-example">TEACHER inherits Emp_ID, Name, Salary</div>
+        </div>
+        <div class="card">
+          <div class="card-icon">📦</div>
+          <div class="card-title">Aggregation</div>
+          <div class="card-desc">Treating a relationship as an entity for higher-level relationships.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 12: DISJOINT vs OVERLAPPING -->
+  <div class="slide" id="slide-11">
+    <div class="slide-inner">
+      <div class="slide-chip">EER — Specialization Constraints</div>
+      <div class="slide-heading">Disjoint vs <span>Overlapping</span></div>
+      <div class="vs-box">
+        <div class="card">
+          <div class="card-icon">🚫</div>
+          <div class="card-title">Disjoint (d)</div>
+          <div class="card-desc">Entity can belong to <strong>ONLY ONE</strong> subclass at a time.</div>
+          <div class="card-example">Student can be UG OR PG — not both</div>
+          <div style="margin-top:10px; font-size:12px; color:var(--muted);">Notation: circle with <strong>d</strong></div>
+        </div>
+        <div class="vs-label">≠</div>
+        <div class="card">
+          <div class="card-icon">✅</div>
+          <div class="card-title">Overlapping (o)</div>
+          <div class="card-desc">Entity can belong to <strong>MULTIPLE</strong> subclasses simultaneously.</div>
+          <div class="card-example">Employee can be TEACHER and ADMIN</div>
+          <div style="margin-top:10px; font-size:12px; color:var(--muted);">Notation: circle with <strong>o</strong></div>
+        </div>
+      </div>
+      <div style="display:flex; gap:14px;">
+        <div class="card" style="flex:1; border-color: rgba(255,107,107,0.3);">
+          <div style="color: var(--accent3); font-family:'Space Mono',monospace; font-size:12px; margin-bottom:6px;">DISJOINT EXAMPLE</div>
+          <div class="spec-tree">
+            <div class="er-entity">STUDENT</div>
+            <div class="spec-line"></div>
+            <div class="spec-children">
+              <div class="er-attr">UG_STUDENT</div>
+              <div style="width:20px"></div>
+              <div class="er-attr">PG_STUDENT</div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="flex:1; border-color: rgba(91,245,192,0.3);">
+          <div style="color: var(--accent2); font-family:'Space Mono',monospace; font-size:12px; margin-bottom:6px;">OVERLAPPING EXAMPLE</div>
+          <div class="spec-tree">
+            <div class="er-entity">EMPLOYEE</div>
+            <div class="spec-line"></div>
+            <div class="spec-children">
+              <div class="er-attr">TEACHER</div>
+              <div style="width:20px"></div>
+              <div class="er-attr">ADMIN</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 13: ER → SCHEMA INTRO -->
+  <div class="slide" id="slide-12">
+    <div class="slide-inner">
+      <div class="slide-chip">Concept 8</div>
+      <div class="slide-heading">ER → Relational <span>Schema</span></div>
+      <div class="slide-sub">Converting ER diagram concepts to actual database tables with primary keys and foreign keys.</div>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">Strong Entity → Table</div><div class="step-desc">Each entity becomes a table; attributes become columns; key attribute → PRIMARY KEY.</div></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">Composite Attribute → Flatten</div><div class="step-desc">Break into simple attributes. No separate table needed. (Name → First_Name, Last_Name)</div></div></div>
+        <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">Multi-valued Attribute → New Table</div><div class="step-desc">Create separate table. PK of original entity + attribute = composite PK.</div></div></div>
+        <div class="step"><div class="step-num">4</div><div class="step-body"><div class="step-title">Relationships → Foreign Keys / New Tables</div><div class="step-desc">1:1 → FK in either table. 1:N → FK on N-side. M:N → New junction table.</div></div></div>
+        <div class="step"><div class="step-num">5</div><div class="step-body"><div class="step-title">Weak Entity → Table with Composite PK</div><div class="step-desc">Include owner entity's key. PK = partial key + owner key.</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 14: 1:N CONVERSION -->
+  <div class="slide" id="slide-13">
+    <div class="slide-inner">
+      <div class="slide-chip">Schema Conversion</div>
+      <div class="slide-heading">One-to-Many <span>Conversion</span></div>
+      <div class="slide-sub">Add the foreign key on the <strong>many</strong> side of the relationship.</div>
+      <div class="diagram" style="margin-bottom:4px;">
+        <div class="er-entity">DEPARTMENT</div>
+        <div class="er-line"></div>
+        <div class="er-relation"><span>HAS</span></div>
+        <div class="er-line"></div>
+        <div class="er-entity">EMPLOYEE</div>
+        <div style="width:100%; text-align:center; font-family:'Space Mono',monospace; font-size:12px; color:var(--muted);">One department → Many employees (1:N)</div>
+      </div>
+      <div class="code-block">
+<span class="kw">CREATE TABLE</span> <span class="fn">Department</span> (
+  dept_id   <span class="fn">INT</span> <span class="kw">PRIMARY KEY</span>,
+  dept_name <span class="fn">VARCHAR</span>(<span class="str">50</span>)
+);
+
+<span class="kw">CREATE TABLE</span> <span class="fn">Employee</span> (
+  emp_id  <span class="fn">INT</span> <span class="kw">PRIMARY KEY</span>,
+  name    <span class="fn">VARCHAR</span>(<span class="str">50</span>),
+  dept_id <span class="fn">INT</span>,              <span class="cm">← FK on the MANY side</span>
+  <span class="kw">FOREIGN KEY</span> (dept_id) <span class="kw">REFERENCES</span> Department(dept_id)
+);
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 15: M:N CONVERSION -->
+  <div class="slide" id="slide-14">
+    <div class="slide-inner">
+      <div class="slide-chip">Schema Conversion</div>
+      <div class="slide-heading">Many-to-Many <span>Conversion</span></div>
+      <div class="slide-sub">Create a new <strong>junction table</strong> with FKs from both entities. Combined key = PRIMARY KEY.</div>
+      <div class="diagram">
+        <div class="er-entity">STUDENT</div>
+        <div class="er-line"></div>
+        <div class="er-relation"><span>ENROLLS</span></div>
+        <div class="er-line"></div>
+        <div class="er-entity">COURSE</div>
+        <div style="width:100%; text-align:center; font-family:'Space Mono',monospace; font-size:11px; color:var(--muted);">Student can take many courses; Course can have many students</div>
+      </div>
+      <div class="code-block">
+<span class="kw">CREATE TABLE</span> <span class="fn">ENROLLMENT</span> (
+  roll_no   <span class="fn">INT</span>,
+  course_id <span class="fn">INT</span>,
+  <span class="kw">PRIMARY KEY</span> (roll_no, course_id),    <span class="cm">← composite PK</span>
+  <span class="kw">FOREIGN KEY</span> (roll_no) <span class="kw">REFERENCES</span> Student(roll_no),
+  <span class="kw">FOREIGN KEY</span> (course_id) <span class="kw">REFERENCES</span> Course(course_id)
+);
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 16: WEAK ENTITY CONVERSION -->
+  <div class="slide" id="slide-15">
+    <div class="slide-inner">
+      <div class="slide-chip">Schema Conversion</div>
+      <div class="slide-heading">Weak Entity <span>Conversion</span></div>
+      <div class="slide-sub">Weak entity gets its own table. PK = partial key + owner entity's key.</div>
+      <div class="code-block">
+<span class="cm">-- Weak Entity: ORDER depends on CUSTOMER</span>
+<span class="kw">CREATE TABLE</span> <span class="fn">Customer</span> (
+  customer_id <span class="fn">INT</span> <span class="kw">PRIMARY KEY</span>,
+  name        <span class="fn">VARCHAR</span>(<span class="str">50</span>)
+);
+
+<span class="kw">CREATE TABLE</span> <span class="fn">Order</span> (
+  order_no    <span class="fn">INT</span>,
+  customer_id <span class="fn">INT</span>,
+  <span class="kw">PRIMARY KEY</span> (order_no, customer_id),   <span class="cm">← composite</span>
+  <span class="kw">FOREIGN KEY</span> (customer_id) <span class="kw">REFERENCES</span> Customer(customer_id)
+);
+      </div>
+      <div class="card" style="background: rgba(91,245,192,0.06); border-color: rgba(91,245,192,0.25);">
+        <div style="font-family:'Space Mono',monospace; font-size:12px; color:var(--accent2); margin-bottom:8px;">💡 RULE SUMMARY</div>
+        <div style="font-size:14px; line-height:1.8; color: var(--text);">
+          Weak entity → <span class="pill pill-y">Partial Key</span> + <span class="pill pill-g">Owner's PK</span> = <span class="pill pill-r">Composite Primary Key</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 17: SPECIALIZATION CONVERSION -->
+  <div class="slide" id="slide-16">
+    <div class="slide-inner">
+      <div class="slide-chip">Schema Conversion</div>
+      <div class="slide-heading">Specialization <span>Conversion</span></div>
+      <div class="slide-sub">Most used option: Create separate tables for superclass and each subclass. Subclass PK = FK to superclass.</div>
+      <div class="code-block">
+<span class="kw">CREATE TABLE</span> <span class="fn">Employee</span> (
+  emp_id <span class="fn">INT</span> <span class="kw">PRIMARY KEY</span>,
+  name   <span class="fn">VARCHAR</span>(<span class="str">50</span>)
+);
+
+<span class="kw">CREATE TABLE</span> <span class="fn">Teacher</span> (
+  emp_id   <span class="fn">INT</span> <span class="kw">PRIMARY KEY</span>,          <span class="cm">← FK to Employee</span>
+  subject  <span class="fn">VARCHAR</span>(<span class="str">50</span>),
+  <span class="kw">FOREIGN KEY</span> (emp_id) <span class="kw">REFERENCES</span> Employee(emp_id)
+);
+
+<span class="kw">CREATE TABLE</span> <span class="fn">Clerk</span> (
+  emp_id       <span class="fn">INT</span> <span class="kw">PRIMARY KEY</span>,    <span class="cm">← FK to Employee</span>
+  typing_speed <span class="fn">INT</span>,
+  <span class="kw">FOREIGN KEY</span> (emp_id) <span class="kw">REFERENCES</span> Employee(emp_id)
+);
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 18: SUMMARY TABLE -->
+  <div class="slide" id="slide-17">
+    <div class="slide-inner">
+      <div class="slide-chip">Chapter Summary</div>
+      <div class="slide-heading">Exam <span>Gold</span> 🏆</div>
+      <div class="slide-sub">The complete conversion reference for your exam.</div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <tr><th>ER Concept</th><th>Database Conversion</th></tr>
+          <tr><td>Strong Entity</td><td>→ Table</td></tr>
+          <tr><td>Attribute</td><td>→ Column</td></tr>
+          <tr><td>Primary Key Attribute</td><td>→ PRIMARY KEY</td></tr>
+          <tr><td>Multi-valued Attribute</td><td>→ New Table</td></tr>
+          <tr><td>1:1 Relationship</td><td>→ Foreign Key in either table</td></tr>
+          <tr><td>1:N Relationship</td><td>→ Foreign Key on N side</td></tr>
+          <tr><td>M:N Relationship</td><td>→ New Junction Table</td></tr>
+          <tr><td>Weak Entity</td><td>→ Table with Composite PK</td></tr>
+          <tr><td>Specialization</td><td>→ Superclass + Subclass tables</td></tr>
+        </table>
+      </div>
+      <div class="card" style="background: rgba(240,192,64,0.06); border-color: rgba(240,192,64,0.3); text-align:center;">
+        <div style="font-size:20px; margin-bottom:6px;">🎉</div>
+        <div style="font-family:'Space Mono',monospace; font-size:14px; color: var(--accent);">Chapter 2 Complete!</div>
+        <div style="font-size:13px; color: var(--muted); margin-top:4px;">ER Model, Constraints, Keys, EER Model, Schema Conversion</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /viewport -->
+
+<!-- CONTROLS -->
+<div class="controls">
+  <button class="btn" id="prevBtn" onclick="changeSlide(-1)">◀ PREV</button>
+  <button class="btn play-btn" id="playBtn" onclick="toggleAutoPlay()">▶ AUTO</button>
+  <button class="btn" id="nextBtn" onclick="changeSlide(1)">NEXT ▶</button>
+  <span class="auto-label" id="autoLabel"></span>
+</div>
+
+<script>
+  const TOTAL = 18;
+  let current = 0;
+  let autoInterval = null;
+  let autoRunning = false;
+
+  function showSlide(n) {
+    document.querySelectorAll('.slide').forEach((s,i) => {
+      s.classList.toggle('active', i === n);
+    });
+    document.getElementById('slideCounter').textContent = `${n+1} / ${TOTAL}`;
+    const pct = ((n+1)/TOTAL*100).toFixed(1);
+    document.getElementById('progressBar').style.width = pct + '%';
+    // scroll top
+    const active = document.querySelector('.slide.active .slide-inner');
+    if (active) active.scrollTop = 0;
+  }
+
+  function changeSlide(dir) {
+    current = Math.max(0, Math.min(TOTAL-1, current + dir));
+    showSlide(current);
+  }
+
+  function toggleAutoPlay() {
+    if (autoRunning) {
+      clearInterval(autoInterval);
+      autoRunning = false;
+      document.getElementById('playBtn').textContent = '▶ AUTO';
+      document.getElementById('autoLabel').textContent = '';
+    } else {
+      autoRunning = true;
+      document.getElementById('playBtn').textContent = '⏸ PAUSE';
+      document.getElementById('autoLabel').textContent = 'Auto-advancing every 8s';
+      autoInterval = setInterval(() => {
+        if (current < TOTAL - 1) {
+          current++;
+          showSlide(current);
+        } else {
+          clearInterval(autoInterval);
+          autoRunning = false;
+          document.getElementById('playBtn').textContent = '▶ AUTO';
+          document.getElementById('autoLabel').textContent = '';
+        }
+      }, 8000);
+    }
+  }
+
+  // Keyboard navigation
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') changeSlide(1);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') changeSlide(-1);
+    if (e.key === ' ') { e.preventDefault(); toggleAutoPlay(); }
+  });
+</script>
+</body>
+</html>
